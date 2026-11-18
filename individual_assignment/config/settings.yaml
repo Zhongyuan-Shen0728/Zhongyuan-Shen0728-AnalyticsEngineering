@@ -1,0 +1,31 @@
+# Pipeline settings: paths and table names live here, not in the code.
+# All paths are relative to the individual_assignment/ folder.
+
+dataset:
+  layout_variant: A          # set by the last digit of the student ID
+  coverage_year: 2025
+
+paths:
+  raw_dir: data/raw
+  database: data/library.duckdb
+  exports_dir: exports
+
+# Raw files and the bronze table each one loads into
+sources:
+  branches: branches.csv
+  members: members.csv
+  items: items.csv
+  loans: loans.csv
+
+tables:
+  bronze:
+    branches: bronze_branches
+    members: bronze_members
+    items: bronze_items
+    loans: bronze_loans
+  silver:
+    branches: silver_branches
+    members: silver_members
+    items: silver_items
+    loans: silver_loans
+  gold: {}                   # fill in once the business questions are confirmed

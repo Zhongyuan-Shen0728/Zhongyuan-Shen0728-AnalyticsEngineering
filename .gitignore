@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local database files (rebuilt by the pipeline on every run)
+*.duckdb
+*.duckdb.wal
+
+# Downloads that duplicate data/raw
+*.zip
+
+# Editors
+.vscode/
+.idea/
