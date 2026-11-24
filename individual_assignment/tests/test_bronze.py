@@ -126,3 +126,17 @@ def test_missing_file_stops_load_before_creating_tables(tmp_path):
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"
         ).fetchall()
         assert created == []
+
+
+def test_corrupt_file_leaves_existing_tables_untouched(tmp_path):
+    """A file that cannot be parsed rolls back the whole load, so no table is half new, half old."""
+    (tmp_path / "branches.csv").write_text("branch_id,branch_name\nB01,Central\n", encoding="utf-8")
+    (tmp_path / "members.csv").write_text('member_id,x\nM1,"broken\nM2,ok,extra,cols\n', encoding="utf-8")
+    sources = {"branches": "branches.csv", "members": "members.csv"}
+    tables = {"branches": "bronze_branches", "members": "bronze_members"}
+
+    with duckdb.connect() as conn:
+        conn.execute("CREATE TABLE bronze_branches AS SELECT 'OLD' AS branch_id")
+        with pytest.raises(duckdb.Error):
+            load_bronze(conn, tmp_path, sources, tables)
+        assert conn.execute("SELECT * FROM bronze_branches").fetchall() == [("OLD",)]

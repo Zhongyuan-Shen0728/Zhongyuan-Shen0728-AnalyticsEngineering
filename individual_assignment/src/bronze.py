@@ -18,22 +18,30 @@ def load_bronze(con: duckdb.DuckDBPyConnection, raw_dir: Path, sources: dict, ta
     All columns are read as text (all_varchar) so nothing is converted or cleaned here:
     leading spaces, '£' signs and mixed date formats stay as they are for silver to handle.
     CREATE OR REPLACE means running this twice gives the same tables (idempotent).
+    The whole load runs in one transaction: if any file cannot be read, every table is
+    left as it was, so bronze is never half new and half old.
     """
     check_sources(raw_dir, sources)
     loaded_at = datetime.now(timezone.utc).replace(tzinfo=None)  # stored as UTC
     counts = {}
-    for name, file_name in sources.items():
-        table = tables[name]
-        con.execute(
-            f"""
-            CREATE OR REPLACE TABLE {table} AS
-            SELECT *,
-                   ? AS _source_file,
-                   ?::TIMESTAMP AS _loaded_at
-            FROM read_csv(?, header = true, delim = ',', quote = '"',
-                          all_varchar = true, auto_detect = true)
-            """,
-            [file_name, loaded_at, str(raw_dir / file_name)],
-        )
-        counts[table] = con.execute(f"SELECT count(*) FROM {table}").fetchall()[0][0]
+    con.execute("BEGIN TRANSACTION")
+    try:
+        for name, file_name in sources.items():
+            table = tables[name]
+            con.execute(
+                f"""
+                CREATE OR REPLACE TABLE {table} AS
+                SELECT *,
+                       ? AS _source_file,
+                       ?::TIMESTAMP AS _loaded_at
+                FROM read_csv(?, header = true, delim = ',', quote = '"',
+                              all_varchar = true, auto_detect = true)
+                """,
+                [file_name, loaded_at, str(raw_dir / file_name)],
+            )
+            counts[table] = con.execute(f"SELECT count(*) FROM {table}").fetchall()[0][0]
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
     return counts

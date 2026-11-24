@@ -29,11 +29,15 @@ docs/                  test log, AI log, dashboard screenshots
 
 ## How to run
 
-Activate the repository virtual environment, move into `individual_assignment/`, and run the pipeline or tests:
+From the repository root (tested with Python 3.14):
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -r individual_assignment/requirements.txt
 cd individual_assignment
 python -m src.run_pipeline
 pytest -v
 ```
+
+`python -m src.run_pipeline` rebuilds `data/library.duckdb` from the raw files every time, so it is safe to run again. The database file is not in git.
