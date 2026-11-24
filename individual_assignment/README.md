@@ -29,4 +29,11 @@ docs/                  test log, AI log, dashboard screenshots
 
 ## How to run
 
-To be written once the pipeline exists.
+Activate the repository virtual environment, move into `individual_assignment/`, and run the pipeline or tests:
+
+```bash
+source .venv/bin/activate
+cd individual_assignment
+python -m src.run_pipeline
+pytest -v
+```
