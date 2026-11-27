@@ -29,3 +29,52 @@ tables:
     items: silver_items
     loans: silver_loans
   gold: {}                   # fill in once the business questions are confirmed
+
+# Columns each raw file must have, in this order. Silver stops if bronze does not match.
+expected_columns:
+  branches: [branch_id, branch_name, area, opened_year]
+  members: [member_id, join_date, age_band, membership_type, home_branch_id, postcode]
+  items: [item_id, title, item_type, category, replacement_cost, home_branch_id]
+  loans: [loan_id, member_id, item_id, branch_id, loan_date, due_date, return_date, fine_charged]
+
+# Business rules used to clean and check the data in silver
+rules:
+  date_formats: ["%Y-%m-%d", "%d/%m/%Y", "%d %b %Y"]   # tried in this order; mm/dd is never guessed
+  as_of_date: 2025-12-31          # open loans due on or before this date count as overdue
+  fine_cap: 10.00                 # no fine can be higher than this (GBP)
+  fine_free_categories: [Children]
+  item_types:                     # loan period in days, fine per late day in GBP
+    Book: {loan_days: 21, fine_per_day: 0.20}
+    Audiobook: {loan_days: 14, fine_per_day: 0.20}
+    DVD: {loan_days: 7, fine_per_day: 1.00}
+  membership_types: [Junior, Standard, Concession]
+
+# Spelling variants found in profiling -> standard value.
+# Keys are lower case with spaces trimmed. A new variant stops silver until it is added here.
+mappings:
+  age_band:
+    "under 12": "Under 12"
+    "<12": "Under 12"
+    "12-17": "12-17"
+    "12 - 17": "12-17"
+    "12 to 17": "12-17"
+    "18-34": "18-34"
+    "18 - 34": "18-34"
+    "18 to 34": "18-34"
+    "35-59": "35-59"
+    "35 - 59": "35-59"
+    "35 to 59": "35-59"
+    "60+": "60+"
+    "60 plus": "60+"
+  category:
+    "children": "Children"
+    "childrens": "Children"
+    "children's": "Children"
+    "fiction": "Fiction"
+    "non-fiction": "Non-fiction"
+    "non fiction": "Non-fiction"
+    "nonfiction": "Non-fiction"
+    "film": "Film"
+    "films": "Film"
+    "reference": "Reference"
+    "ref.": "Reference"
